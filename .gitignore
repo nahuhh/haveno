@@ -39,3 +39,4 @@ deploy
 */.factorypath
 .flatpak-builder
 exchange.haveno.Haveno.yaml
+core/src/main/resources/xmr_mainnet.seednodes
