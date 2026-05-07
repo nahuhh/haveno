@@ -33,10 +33,8 @@ import haveno.desktop.common.view.View;
 import haveno.desktop.common.view.ViewLoader;
 import haveno.desktop.main.MainView;
 import haveno.desktop.main.offer.createoffer.CreateOfferView;
-import haveno.desktop.main.offer.offerbook.FiatOfferBookView;
 import haveno.desktop.main.offer.offerbook.OfferBookView;
 import haveno.desktop.main.offer.offerbook.CryptoOfferBookView;
-import haveno.desktop.main.offer.offerbook.OtherOfferBookView;
 import haveno.desktop.main.offer.takeoffer.TakeOfferView;
 import haveno.desktop.util.GUIUtil;
 import haveno.network.p2p.P2PService;
@@ -51,10 +49,10 @@ import java.util.Optional;
 
 public abstract class OfferView extends ActivatableView<TabPane, Void> {
 
-    private OfferBookView<?, ?> fiatOfferBookView, cryptoOfferBookView, otherOfferBookView;
+    private OfferBookView<?, ?> cryptoOfferBookView;
 
-    private Tab labelTab, fiatOfferBookTab, cryptoOfferBookTab, otherOfferBookTab;
-    private View fiatOfferView, cryptoOfferView, otherOfferView;
+    private Tab labelTab, cryptoOfferBookTab;
+    private View cryptoOfferView;
 
     private final ViewLoader viewLoader;
     private final Navigation navigation;
@@ -97,33 +95,17 @@ public abstract class OfferView extends ActivatableView<TabPane, Void> {
         tabChangeListener = (observableValue, oldValue, newValue) -> {
             UserThread.execute(() -> {
                 if (newValue != null) {
-                    if (newValue.equals(fiatOfferBookTab)) {
-                        if (fiatOfferBookView != null) {
-                            fiatOfferBookView.onTabSelected(true);
-                        } else {
-                            loadView(FiatOfferBookView.class, null, null);
-                        }
-                    } else if (newValue.equals(cryptoOfferBookTab)) {
+                    if (newValue.equals(cryptoOfferBookTab)) {
                         if (cryptoOfferBookView != null) {
                             cryptoOfferBookView.onTabSelected(true);
                         } else {
                             loadView(CryptoOfferBookView.class, null, null);
                         }
-                    } else if (newValue.equals(otherOfferBookTab)) {
-                        if (otherOfferBookView != null) {
-                            otherOfferBookView.onTabSelected(true);
-                        } else {
-                            loadView(OtherOfferBookView.class, null, null);
-                        }
                     }
                 }
                 if (oldValue != null) {
-                    if (oldValue.equals(fiatOfferBookTab) && fiatOfferBookView != null) {
-                        fiatOfferBookView.onTabSelected(false);
-                    } else if (oldValue.equals(cryptoOfferBookTab) && cryptoOfferBookView != null) {
+                    if (oldValue.equals(cryptoOfferBookTab) && cryptoOfferBookView != null) {
                         cryptoOfferBookView.onTabSelected(false);
-                    } else if (oldValue.equals(otherOfferBookTab) && otherOfferBookView != null) {
-                        otherOfferBookView.onTabSelected(false);
                     }
                 }
             });
@@ -156,8 +138,8 @@ public abstract class OfferView extends ActivatableView<TabPane, Void> {
 
         root.getSelectionModel().selectedItemProperty().addListener(tabChangeListener);
         navigation.addListener(navigationListener);
-        if (fiatOfferBookView == null) {
-            navigation.navigateTo(MainView.class, this.getClass(), FiatOfferBookView.class);
+        if (cryptoOfferBookView == null) {
+            navigation.navigateTo(MainView.class, this.getClass(), CryptoOfferBookView.class);
         }
     }
 
@@ -177,20 +159,7 @@ public abstract class OfferView extends ActivatableView<TabPane, Void> {
 
         if (OfferBookView.class.isAssignableFrom(viewClass)) {
 
-            if (viewClass == FiatOfferBookView.class && fiatOfferBookTab != null && fiatOfferBookView != null) {
-                if (childViewClass == null) {
-                    if (fiatOfferView != null) { // TODO: do not close existing offer view if navigating from same market view currency? (applies to other views too)
-                        ((ClosableView) fiatOfferView).close();
-                        fiatOfferView = null;
-                    }
-                    fiatOfferBookTab.setContent(fiatOfferBookView.getRoot());
-                } else if (childViewClass == TakeOfferView.class) {
-                    loadTakeViewClass(viewClass, childViewClass, fiatOfferBookTab);
-                } else {
-                    loadCreateViewClass(fiatOfferBookView, viewClass, childViewClass, fiatOfferBookTab, (PaymentMethod) data);
-                }
-                tabPane.getSelectionModel().select(fiatOfferBookTab);
-            } else if (viewClass == CryptoOfferBookView.class && cryptoOfferBookTab != null && cryptoOfferBookView != null) {
+            if (cryptoOfferBookTab != null && cryptoOfferBookView != null) {
                 if (childViewClass == null) {
                     if (cryptoOfferView != null) {
                         ((ClosableView) cryptoOfferView).close();
@@ -200,7 +169,6 @@ public abstract class OfferView extends ActivatableView<TabPane, Void> {
                 } else if (childViewClass == TakeOfferView.class) {
                     loadTakeViewClass(viewClass, childViewClass, cryptoOfferBookTab);
                 } else {
-                    // add sanity check in case of app restart
                     Optional<TradeCurrency> tradeCurrencyOptional = (this.direction == OfferDirection.SELL) ?
                             CurrencyUtil.getTradeCurrency(preferences.getSellScreenCryptoCurrencyCode()) :
                             CurrencyUtil.getTradeCurrency(preferences.getBuyScreenCryptoCurrencyCode());
@@ -208,62 +176,29 @@ public abstract class OfferView extends ActivatableView<TabPane, Void> {
                     loadCreateViewClass(cryptoOfferBookView, viewClass, childViewClass, cryptoOfferBookTab, (PaymentMethod) data);
                 }
                 tabPane.getSelectionModel().select(cryptoOfferBookTab);
-            } else if (viewClass == OtherOfferBookView.class && otherOfferBookTab != null && otherOfferBookView != null) {
-                if (childViewClass == null) {
-                    if (otherOfferView != null) {
-                        ((ClosableView) otherOfferView).close();
-                        otherOfferView = null;
-                    }
-                    otherOfferBookTab.setContent(otherOfferBookView.getRoot());
-                } else if (childViewClass == TakeOfferView.class) {
-                    loadTakeViewClass(viewClass, childViewClass, otherOfferBookTab);
-                } else {
-                    loadCreateViewClass(otherOfferBookView, viewClass, childViewClass, otherOfferBookTab, (PaymentMethod) data);
-                }
-                tabPane.getSelectionModel().select(otherOfferBookTab);
             } else {
-                if (fiatOfferBookTab == null) {
+                if (cryptoOfferBookTab == null) {
 
                     // add preceding label tab
                     labelTab = new Tab();
                     labelTab.setDisable(true);
                     labelTab.setContent(new Label());
                     labelTab.setClosable(false);
-                    Label offerLabel = new Label(getOfferLabel()); // use overlay for label for custom formatting
+                    Label offerLabel = new Label(getOfferLabel());
                     offerLabel.getStyleClass().add("titled-group-bg-label");
                     offerLabel.setStyle("-fx-font-size: 1.3em;");
                     labelTab.setGraphic(offerLabel);
 
-                    fiatOfferBookTab = new Tab(Res.get("shared.fiat"));
-                    fiatOfferBookTab.setClosable(false);
                     cryptoOfferBookTab = new Tab(Res.get("shared.crypto"));
                     cryptoOfferBookTab.setClosable(false);
-                    otherOfferBookTab = new Tab(Res.get("shared.other"));
-                    otherOfferBookTab.setClosable(false);
-                    tabPane.getTabs().addAll(labelTab, fiatOfferBookTab, cryptoOfferBookTab, otherOfferBookTab);
+                    tabPane.getTabs().addAll(labelTab, cryptoOfferBookTab);
                 }
-                if (viewClass == FiatOfferBookView.class) {
-                    fiatOfferBookView = (FiatOfferBookView) viewLoader.load(FiatOfferBookView.class);
-                    fiatOfferBookView.setOfferActionHandler(offerActionHandler);
-                    fiatOfferBookView.setDirection(direction);
-                    fiatOfferBookView.onTabSelected(true);
-                    tabPane.getSelectionModel().select(fiatOfferBookTab);
-                    fiatOfferBookTab.setContent(fiatOfferBookView.getRoot());
-                } else if (viewClass == CryptoOfferBookView.class) {
-                    cryptoOfferBookView = (CryptoOfferBookView) viewLoader.load(CryptoOfferBookView.class);
-                    cryptoOfferBookView.setOfferActionHandler(offerActionHandler);
-                    cryptoOfferBookView.setDirection(direction);
-                    cryptoOfferBookView.onTabSelected(true);
-                    tabPane.getSelectionModel().select(cryptoOfferBookTab);
-                    cryptoOfferBookTab.setContent(cryptoOfferBookView.getRoot());
-                } else if (viewClass == OtherOfferBookView.class) {
-                    otherOfferBookView = (OtherOfferBookView) viewLoader.load(OtherOfferBookView.class);
-                    otherOfferBookView.setOfferActionHandler(offerActionHandler);
-                    otherOfferBookView.setDirection(direction);
-                    otherOfferBookView.onTabSelected(true);
-                    tabPane.getSelectionModel().select(otherOfferBookTab);
-                    otherOfferBookTab.setContent(otherOfferBookView.getRoot());
-                }
+                cryptoOfferBookView = (CryptoOfferBookView) viewLoader.load(CryptoOfferBookView.class);
+                cryptoOfferBookView.setOfferActionHandler(offerActionHandler);
+                cryptoOfferBookView.setDirection(direction);
+                cryptoOfferBookView.onTabSelected(true);
+                tabPane.getSelectionModel().select(cryptoOfferBookTab);
+                cryptoOfferBookTab.setContent(cryptoOfferBookView.getRoot());
             }
         }
     }
@@ -322,12 +257,8 @@ public abstract class OfferView extends ActivatableView<TabPane, Void> {
     }
 
     private void assignOfferView(Class<? extends View> viewClass, View view) {
-        if (viewClass == FiatOfferBookView.class) {
-            fiatOfferView = view;
-        } else if (viewClass == CryptoOfferBookView.class) {
+        if (viewClass == CryptoOfferBookView.class) {
             cryptoOfferView = view;
-        } else if (viewClass == OtherOfferBookView.class) {
-            otherOfferView = view;
         } else {
             throw new IllegalStateException("Unsupported view class: " + viewClass);
         }
@@ -354,15 +285,7 @@ public abstract class OfferView extends ActivatableView<TabPane, Void> {
 
     @NotNull
     private Class<? extends OfferBookView<?, ?>> getOfferBookViewClassFor(String currencyCode) {
-        Class<? extends OfferBookView<?, ?>> offerBookViewClass;
-        if (CurrencyUtil.isFiatCurrency(currencyCode)) {
-            offerBookViewClass = FiatOfferBookView.class;
-        } else if (CurrencyUtil.isCryptoCurrency(currencyCode)) {
-            offerBookViewClass = CryptoOfferBookView.class;
-        } else {
-            offerBookViewClass = OtherOfferBookView.class;
-        }
-        return offerBookViewClass;
+        return CryptoOfferBookView.class;
     }
 
     public interface OfferActionHandler {
