@@ -132,7 +132,7 @@ public class FilterManager {
                     "02d3beb1293ca2ca14e6d42ca8bd18089a62aac62fd6bb23923ee6ead46ac60fba",
                     "0374dd70f3fa6e47ec5ab97932e1cec6233e98e6ae3129036b17118650c44fd3de");
         case XMR_MAINNET:
-            return List.of(); // MAINNET_PUBKEY_INJECT
+            return List.of("035ddd16cfe20b4446e507a03dd8a935f1a423a5f18f262d2947d1b760c5e03899");
         default:
             throw new RuntimeException("Unhandled base currency network: " + Config.baseCurrencyNetwork());
         }

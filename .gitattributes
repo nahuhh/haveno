@@ -1,3 +1,5 @@
+README.md merge=ours
+
 # Auto detect text files and normalize line endings to LF
 # This will handle all files NOT found below
 * text=auto
